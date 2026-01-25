@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Municipality-Level Seismic Hazard Map</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #f0f0f0;
+    }
+
+    .legend {
+      background: white;
+      padding: 10px;
+      line-height: 1.4em;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+
+    .legend i {
+      width: 18px;
+      height: 18px;
+      float: left;
+      margin-right: 8px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  console.log("Leaflet script loaded");
+
+  // Initialize map
+  const map = L.map("map").setView([12.8, 121.7], 6);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors"
+  }).addTo(map);
+
+  console.log("Base map initialized");
+
+  // Color scale for normalized hazard score (0–1)
+  function getColor(score) {
+    return score >= 0.75 ? "#7f0000" :
+           score >= 0.50 ? "#b30000" :
+           score >= 0.25 ? "#e34a33" :
+                           "#fdbb84";
+  }
+
+  function style(feature) {
+    return {
+      fillColor: getColor(feature.properties.Hazard_Score),
+      weight: 0.5,
+      color: "black",
+      fillOpacity: 0.85
+    };
+  }
+
+  // Load and overlay municipality hazard GeoJSON
+ fetch("municipality_hazard.geojson")
+    .then(response => {
+      if (!response.ok) {
+        throw new Error("GeoJSON not found");
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log("GeoJSON loaded");
+
+      L.geoJSON(data, {
+        style: style,
+        onEachFeature: function (feature, layer) {
+          const p = feature.properties;
+
+          layer.bindPopup(
+            `<strong>${p.Municipality || p.NAME_2}</strong><br/>
+             <b>Region:</b> ${p.Region || "N/A"}<br/>
+             <b>Hazard Class:</b> ${p.Hazard_Class}<br/>
+             <b>Hazard Score:</b> ${Number(p.Hazard_Score).toFixed(3)}`
+          );
+        }
+      }).addTo(map);
+    })
+    .catch(err => {
+      console.error(err);
+      alert("Failed to load municipality_hazard.geojson");
+    });
+
+  // Legend
+  const legend = L.control({ position: "bottomright" });
+
+  legend.onAdd = function () {
+    const div = L.DomUtil.create("div", "legend");
+
+    div.innerHTML += "<b>Hazard Level</b><br>";
+    div.innerHTML += '<i style="background:#7f0000"></i> Very High (0.75–1.00)<br>';
+    div.innerHTML += '<i style="background:#b30000"></i> High (0.50–0.75)<br>';
+    div.innerHTML += '<i style="background:#e34a33"></i> Moderate (0.25–0.50)<br>';
+    div.innerHTML += '<i style="background:#fdbb84"></i> Low (0.00–0.25)<br>';
+
+    return div;
+  };
+
+  legend.addTo(map);
+</script>
+
+</body>
+</html>
