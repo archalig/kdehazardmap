@@ -35,6 +35,17 @@ hazard_tbl <- hazard_tbl %>%
 )
   )
 
+# Renaming Compostela Valley to Davao de Oro
+phl_muni <- phl_muni %>%
+  mutate(
+    NAME_1 = ifelse(NAME_1 == "Compostela Valley", "Davao de Oro", NAME_1)
+  )
+
+hazard_tbl <- hazard_tbl %>%
+  mutate(
+    Province = ifelse(Province == "Compostela Valley", "Davao de Oro", Province)
+  )
+
 # Join to municipality shapefile
 phl_muni_hazard <- phl_muni %>%
   left_join(
