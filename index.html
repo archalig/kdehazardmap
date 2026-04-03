@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Seismic Hazard Map</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+html, body { height: 100%; margin: 0; }
+#map { height: 100%; }
+
+#insights {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 260px;
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div id="insights">
+  <h3>Insights</h3>
+  <p id="insight-text">Click an area to display insights.</p>
+</div>
+
+<!-- Leaflet FIRST -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map("map").setView([12.8, 121.7], 6);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+
+// Color Scale (GREEN → RED)
+function getColor(score) {
+  return score >= 0.80 ? "#800026" :
+         score >= 0.60 ? "#BD0026" :
+         score >= 0.40 ? "#FD8D3C" :
+         score >= 0.20 ? "#FED976" :
+                         "#31a354";
+}
+
+// Style
+function style(feature) {
+  return {
+    fillColor: getColor(feature.properties.Hazard_Score),
+    weight: 0.5,
+    color: "black",
+    fillOpacity: 0.85
+  };
+}
+
+// Hover Effects
+function highlightFeature(e) {
+  e.target.setStyle({
+    weight: 2,
+    color: "#000",
+    fillOpacity: 1
+  });
+}
+
+function resetHighlight(e) {
+  if (municipalityLayer) municipalityLayer.resetStyle(e.target);
+  if (provinceLayer) provinceLayer.resetStyle(e.target);
+}
+
+// Insights (with fallback fix)
+function updateInsights(p) {
+  const name = p.Municipality || p.Province || p.NAME_3 || p.NAME_2 || "Unknown";
+
+  document.getElementById("insight-text").innerHTML =
+    `Selected: <b>${name}</b><br/>
+     Replace this with your thesis insights.`;
+}
+
+// Layers
+let municipalityLayer, provinceLayer, control;
+
+// Municipality Layer
+fetch("municipality_hazard.geojson")
+.then(r => r.json())
+.then(data => {
+
+  municipalityLayer = L.geoJSON(data, {
+    style: style,
+    onEachFeature: (feature, layer) => {
+      const p = feature.properties;
+
+      layer.on({
+        mouseover: highlightFeature,
+        mouseout: resetHighlight,
+        click: () => updateInsights(p)
+      });
+
+      layer.bindPopup(
+        `<strong>${p.Municipality || p.NAME_2 || p.NAME_1}</strong><br/>
+         <b>Province:</b> ${p.Province || p.NAME_1 || "N/A"}<br/>
+         <b>Hazard Class:</b> ${p.Hazard_Class || "N/A"}<br/>
+         <b>Hazard Score Index:</b> ${Number(p.Hazard_Score || 0).toFixed(3)}`
+      );
+    }
+  }).addTo(map);
+
+  initControl();
+});
+
+// Province Layer
+fetch("province_hazard.geojson")
+.then(r => r.json())
+.then(data => {
+
+  provinceLayer = L.geoJSON(data, {
+    style: style,
+    onEachFeature: (feature, layer) => {
+      const p = feature.properties;
+
+      layer.on({
+        mouseover: highlightFeature,
+        mouseout: resetHighlight,
+        click: () => updateInsights(p)
+      });
+
+      layer.bindPopup(
+        `<strong>${p.NAME_1 || p.NAME_2 }</strong><br/>
+        <b>Hazard Class:</b> ${p.Hazard_Class || "N/A"}<br/>
+        <b>Hazard Score Index:</b> ${Number(p.Hazard_Score || 0).toFixed(3)}`
+      );
+    }
+  });
+
+  initControl();
+});
+
+// Leaflet Toggle Control
+function initControl() {
+  if (!municipalityLayer || !provinceLayer) return;
+
+  control = L.control.layers({
+    "Municipality": municipalityLayer,
+    "Province": provinceLayer
+  }).addTo(map);
+}
+</script>
+
+</body>
+</html>
