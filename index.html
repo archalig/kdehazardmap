@@ -20,6 +20,23 @@ html, body { height: 100%; margin: 0; }
   border-radius: 6px;
   font-size: 13px;
 }
+
+  .legend {
+    background: white;
+    padding: 10px;
+    line-height: 1.4em;
+    font-size: 14px;
+    border-radius: 4px;
+  }
+
+  .legend i {
+    width: 18px;
+    height: 18px;
+    float: left;
+    margin-right: 8px;
+    opacity: 0.85;
+  }
+
 </style>
 </head>
 
@@ -149,6 +166,25 @@ function initControl() {
     "Province": provinceLayer
   }).addTo(map);
 }
+
+// Legend (Fixed + Matches Scale)
+const legend = L.control({ position: "bottomright" });
+
+legend.onAdd = function () {
+  const div = L.DomUtil.create("div", "legend");
+
+  div.innerHTML += "<b>Hazard Level</b><br>";
+  div.innerHTML += '<i style="background:#800026"></i> Very High (0.80–1.00)<br>';
+  div.innerHTML += '<i style="background:#BD0026"></i> High (0.60–0.80)<br>';
+  div.innerHTML += '<i style="background:#FD8D3C"></i> Moderate (0.40–0.60)<br>';
+  div.innerHTML += '<i style="background:#FED976"></i> Low (0.20–0.40)<br>';
+  div.innerHTML += '<i style="background:#31a354"></i> Very Low (0.00–0.20)<br>';
+
+  return div;
+};
+
+legend.addTo(map);
+
 </script>
 
 </body>
